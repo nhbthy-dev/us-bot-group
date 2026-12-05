@@ -15,6 +15,7 @@ import { Route as ApiAdminRouteImport } from './routes/api/admin'
 import { Route as ApiAskRouteImport } from './routes/api/ask'
 import { Route as ApiMyQuestionsRouteImport } from './routes/api/my-questions'
 import { Route as ApiRadarRouteImport } from './routes/api/radar'
+import { Route as ApiScheduleOcrRouteImport } from './routes/api/schedule-ocr'
 import { Route as ApiTelegramRouteImport } from './routes/api/telegram'
 import { Route as ApiCronCrawlRouteImport } from './routes/api/cron/crawl'
 
@@ -48,6 +49,11 @@ const ApiRadarRoute = ApiRadarRouteImport.update({
   path: '/api/radar',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiScheduleOcrRoute = ApiScheduleOcrRouteImport.update({
+  id: '/api/schedule-ocr',
+  path: '/api/schedule-ocr',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiTelegramRoute = ApiTelegramRouteImport.update({
   id: '/api/telegram',
   path: '/api/telegram',
@@ -66,6 +72,7 @@ export interface FileRoutesByFullPath {
   '/api/ask': typeof ApiAskRoute
   '/api/my-questions': typeof ApiMyQuestionsRoute
   '/api/radar': typeof ApiRadarRoute
+  '/api/schedule-ocr': typeof ApiScheduleOcrRoute
   '/api/telegram': typeof ApiTelegramRoute
   '/api/cron/crawl': typeof ApiCronCrawlRoute
 }
@@ -76,6 +83,7 @@ export interface FileRoutesByTo {
   '/api/ask': typeof ApiAskRoute
   '/api/my-questions': typeof ApiMyQuestionsRoute
   '/api/radar': typeof ApiRadarRoute
+  '/api/schedule-ocr': typeof ApiScheduleOcrRoute
   '/api/telegram': typeof ApiTelegramRoute
   '/api/cron/crawl': typeof ApiCronCrawlRoute
 }
@@ -87,6 +95,7 @@ export interface FileRoutesById {
   '/api/ask': typeof ApiAskRoute
   '/api/my-questions': typeof ApiMyQuestionsRoute
   '/api/radar': typeof ApiRadarRoute
+  '/api/schedule-ocr': typeof ApiScheduleOcrRoute
   '/api/telegram': typeof ApiTelegramRoute
   '/api/cron/crawl': typeof ApiCronCrawlRoute
 }
@@ -99,6 +108,7 @@ export interface FileRouteTypes {
     | '/api/ask'
     | '/api/my-questions'
     | '/api/radar'
+    | '/api/schedule-ocr'
     | '/api/telegram'
     | '/api/cron/crawl'
   fileRoutesByTo: FileRoutesByTo
@@ -109,6 +119,7 @@ export interface FileRouteTypes {
     | '/api/ask'
     | '/api/my-questions'
     | '/api/radar'
+    | '/api/schedule-ocr'
     | '/api/telegram'
     | '/api/cron/crawl'
   id:
@@ -119,6 +130,7 @@ export interface FileRouteTypes {
     | '/api/ask'
     | '/api/my-questions'
     | '/api/radar'
+    | '/api/schedule-ocr'
     | '/api/telegram'
     | '/api/cron/crawl'
   fileRoutesById: FileRoutesById
@@ -130,6 +142,7 @@ export interface RootRouteChildren {
   ApiAskRoute: typeof ApiAskRoute
   ApiMyQuestionsRoute: typeof ApiMyQuestionsRoute
   ApiRadarRoute: typeof ApiRadarRoute
+  ApiScheduleOcrRoute: typeof ApiScheduleOcrRoute
   ApiTelegramRoute: typeof ApiTelegramRoute
   ApiCronCrawlRoute: typeof ApiCronCrawlRoute
 }
@@ -178,6 +191,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiRadarRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/schedule-ocr': {
+      id: '/api/schedule-ocr'
+      path: '/api/schedule-ocr'
+      fullPath: '/api/schedule-ocr'
+      preLoaderRoute: typeof ApiScheduleOcrRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/telegram': {
       id: '/api/telegram'
       path: '/api/telegram'
@@ -202,6 +222,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAskRoute: ApiAskRoute,
   ApiMyQuestionsRoute: ApiMyQuestionsRoute,
   ApiRadarRoute: ApiRadarRoute,
+  ApiScheduleOcrRoute: ApiScheduleOcrRoute,
   ApiTelegramRoute: ApiTelegramRoute,
   ApiCronCrawlRoute: ApiCronCrawlRoute,
 }
