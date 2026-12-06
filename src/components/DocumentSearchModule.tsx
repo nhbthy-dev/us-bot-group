@@ -1,51 +1,9 @@
-import { useState } from "react";
-
-const TAVILY_API_KEY = "tvly-3XOr8r-paLhV5PKHIm9jJyaNSbk3h1jmqOZ8a0lAxWLPi123m";
-
-type DocFilter = "all" | "exam" | "slide" | "textbook";
-
-interface SearchResultItem {
-  title?: string;
-  url: string;
-  content?: string;
-  detectedType: "Đề thi" | "Slide" | "Giáo trình" | "Tài liệu";
-}
-
-const FILTER_CONFIG: Record<
-  DocFilter,
-  { label: string; keywords: string }
-> = {
-  all: {
-    label: "Tất cả tài liệu",
-    keywords: '("đề thi" OR "giáo trình" OR "slide" OR "bài giảng" OR "tài liệu")',
-  },
-  exam: {
-    label: "Đề thi",
-    keywords: '("đề thi" OR "đề kiểm tra" OR "ngân hàng câu hỏi" OR "giữa kỳ" OR "cuối kỳ")',
-  },
-  slide: {
-    label: "Slide bài giảng",
-    keywords: '("slide" OR "bài giảng" OR "ppt" OR "pptx" OR "lecture")',
-  },
-  textbook: {
-    label: "Giáo trình / Sách",
-    keywords: '("giáo trình" OR "sách tham khảo" OR "ebook" OR "tài liệu môn")',
-  },
-};
-
-function classifyItem(title = "", content = "", url = ""): SearchResultItem["detectedType"] {
-  const hay = `${title} ${content} ${url}`.toLowerCase();
-  if (hay.includes("đề thi") || hay.includes("kiểm tra") || hay.includes("exam")) {
-    return "Đề thi";
-  }
-  if (hay.includes("slide") || hay.includes("bài giảng") || hay.includes("ppt")) {
-    return "Slide";
-  }
-  if (hay.includes("giáo trình") || hay.includes("sách") || hay.includes("textbook")) {
-    return "Giáo trình";
-  }
-  return "Tài liệu";
-}
+import { useState, type FormEvent } from "react";
+import {
+  FILTER_CONFIG,
+  type DocFilter,
+  type SearchResultItem,
+} from "@/lib/core/doc-search";
 
 function getDomain(url: string) {
   try {
@@ -74,63 +32,40 @@ export default function DocumentSearchModule() {
     setError("");
     setResults([]);
 
-    const typeClause = FILTER_CONFIG[selectedFilter].keywords;
-    const sourceClause = onlyPdfOrDrive
-      ? '(filetype:pdf OR site:drive.google.com OR "drive.google.com")'
-      : "";
-
-    const queryText = `${cleanSubject} HCMUS ${typeClause} ${sourceClause}`.trim();
-
     try {
-      const response = await fetch("https://api.tavily.com/search", {
+      const response = await fetch("/api/doc-search", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          api_key: TAVILY_API_KEY,
-          query: queryText,
-          max_results: 10,
-          search_depth: "advanced",
-          include_answer: false,
+          subject: cleanSubject,
+          filter: selectedFilter,
+          onlyPdfOrDrive,
         }),
       });
 
+      const data = (await response.json().catch(() => null)) as {
+        results?: SearchResultItem[];
+        error?: string;
+      } | null;
+
       if (!response.ok) {
-        throw new Error("Không gọi được Tavily API. Kiểm tra lại API Key hoặc kết nối mạng.");
+        throw new Error(data?.error || "Không gọi được API tìm kiếm tài liệu.");
       }
 
-      const data = await response.json();
-      const rawItems = Array.isArray(data.results) ? data.results : [];
-
-      // Loại link trùng và gán nhãn loại tài liệu cho từng kết quả
-      const seenUrls = new Set<string>();
-      const mapped: SearchResultItem[] = [];
-
-      for (const item of rawItems) {
-        if (!item?.url || seenUrls.has(item.url)) continue;
-        seenUrls.add(item.url);
-        mapped.push({
-          title: item.title,
-          url: item.url,
-          content: item.content,
-          detectedType: classifyItem(item.title, item.content, item.url),
-        });
-      }
-
+      const mapped = Array.isArray(data?.results) ? data.results : [];
       if (mapped.length === 0) {
-        setError("Chưa tìm thấy kết quả phù hợp. Thử bỏ tick 'Chỉ PDF / Google Drive' hoặc đổi tên môn.");
+        setError("Chưa tìm thấy kết quả phù hợp. Thử bỏ tick 'Ưu tiên PDF / Google Drive' hoặc đổi tên môn.");
       } else {
         setResults(mapped);
       }
-    } catch (err: any) {
-      setError(err?.message || "Có lỗi xảy ra khi tìm kiếm.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Có lỗi xảy ra khi tìm kiếm.");
     } finally {
       setLoading(false);
     }
   }
 
-  function handleSubmit(e: React.FormEvent) {
+  function handleSubmit(e: FormEvent) {
     e.preventDefault();
     void runSearch(docFilter, subject);
   }
@@ -146,7 +81,7 @@ export default function DocumentSearchModule() {
     <div className="my-4 p-4 rounded-xl border border-slate-300 bg-white shadow-sm space-y-3 dark:border-slate-800 dark:bg-slate-900">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="font-semibold text-base text-slate-900 dark:text-slate-100">
-          Tìm kiếm đề thi, slide & giáo trình HCMUS
+          Tìm kiếm đề thi, slide &amp; giáo trình HCMUS
         </div>
         <label className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400 cursor-pointer">
           <input

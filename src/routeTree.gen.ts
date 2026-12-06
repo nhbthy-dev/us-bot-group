@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as ApiAdminRouteImport } from './routes/api/admin'
 import { Route as ApiAskRouteImport } from './routes/api/ask'
+import { Route as ApiDocSearchRouteImport } from './routes/api/doc-search'
 import { Route as ApiMyQuestionsRouteImport } from './routes/api/my-questions'
 import { Route as ApiRadarRouteImport } from './routes/api/radar'
 import { Route as ApiScheduleOcrRouteImport } from './routes/api/schedule-ocr'
@@ -37,6 +38,11 @@ const ApiAdminRoute = ApiAdminRouteImport.update({
 const ApiAskRoute = ApiAskRouteImport.update({
   id: '/api/ask',
   path: '/api/ask',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiDocSearchRoute = ApiDocSearchRouteImport.update({
+  id: '/api/doc-search',
+  path: '/api/doc-search',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiMyQuestionsRoute = ApiMyQuestionsRouteImport.update({
@@ -70,6 +76,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRoute
   '/api/admin': typeof ApiAdminRoute
   '/api/ask': typeof ApiAskRoute
+  '/api/doc-search': typeof ApiDocSearchRoute
   '/api/my-questions': typeof ApiMyQuestionsRoute
   '/api/radar': typeof ApiRadarRoute
   '/api/schedule-ocr': typeof ApiScheduleOcrRoute
@@ -81,6 +88,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminRoute
   '/api/admin': typeof ApiAdminRoute
   '/api/ask': typeof ApiAskRoute
+  '/api/doc-search': typeof ApiDocSearchRoute
   '/api/my-questions': typeof ApiMyQuestionsRoute
   '/api/radar': typeof ApiRadarRoute
   '/api/schedule-ocr': typeof ApiScheduleOcrRoute
@@ -93,6 +101,7 @@ export interface FileRoutesById {
   '/admin': typeof AdminRoute
   '/api/admin': typeof ApiAdminRoute
   '/api/ask': typeof ApiAskRoute
+  '/api/doc-search': typeof ApiDocSearchRoute
   '/api/my-questions': typeof ApiMyQuestionsRoute
   '/api/radar': typeof ApiRadarRoute
   '/api/schedule-ocr': typeof ApiScheduleOcrRoute
@@ -106,6 +115,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/api/admin'
     | '/api/ask'
+    | '/api/doc-search'
     | '/api/my-questions'
     | '/api/radar'
     | '/api/schedule-ocr'
@@ -117,6 +127,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/api/admin'
     | '/api/ask'
+    | '/api/doc-search'
     | '/api/my-questions'
     | '/api/radar'
     | '/api/schedule-ocr'
@@ -128,6 +139,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/api/admin'
     | '/api/ask'
+    | '/api/doc-search'
     | '/api/my-questions'
     | '/api/radar'
     | '/api/schedule-ocr'
@@ -140,6 +152,7 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRoute
   ApiAdminRoute: typeof ApiAdminRoute
   ApiAskRoute: typeof ApiAskRoute
+  ApiDocSearchRoute: typeof ApiDocSearchRoute
   ApiMyQuestionsRoute: typeof ApiMyQuestionsRoute
   ApiRadarRoute: typeof ApiRadarRoute
   ApiScheduleOcrRoute: typeof ApiScheduleOcrRoute
@@ -175,6 +188,13 @@ declare module '@tanstack/react-router' {
       path: '/api/ask'
       fullPath: '/api/ask'
       preLoaderRoute: typeof ApiAskRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/doc-search': {
+      id: '/api/doc-search'
+      path: '/api/doc-search'
+      fullPath: '/api/doc-search'
+      preLoaderRoute: typeof ApiDocSearchRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/my-questions': {
@@ -220,6 +240,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRoute,
   ApiAdminRoute: ApiAdminRoute,
   ApiAskRoute: ApiAskRoute,
+  ApiDocSearchRoute: ApiDocSearchRoute,
   ApiMyQuestionsRoute: ApiMyQuestionsRoute,
   ApiRadarRoute: ApiRadarRoute,
   ApiScheduleOcrRoute: ApiScheduleOcrRoute,

@@ -66,6 +66,19 @@ function stepsOf(doc: DocRow): string[] {
   return Array.isArray(doc.steps) ? doc.steps.filter((s): s is string => typeof s === "string") : [];
 }
 
+function supersededNote(
+  oldTitle: string,
+  oldPostedAt: string | null,
+  newer?: { title: string; posted_at: string | null },
+): string {
+  const newerRef = newer?.posted_at
+    ? `thông báo ngày ${formatVnDate(newer.posted_at)}`
+    : newer?.title
+      ? `thông báo “${newer.title}”`
+      : "thông báo mới hơn";
+  return `Thông báo “${oldTitle}” (${formatVnDate(oldPostedAt)}) đã được thay thế bởi ${newerRef}.`;
+}
+
 async function logQuery(
   question: string,
   profile: Profile,
@@ -119,13 +132,25 @@ async function cachedAnswer(question: string, profile: Profile, started: number)
   const byId = new Map<string, DocRow>((rows ?? []).map((r) => [r.id, r as unknown as DocRow]));
   const { data: rels } = await supabaseAdmin
     .from("doc_relations")
-    .select("old_doc_id")
+    .select("old_doc_id, new_doc_id")
     .in("old_doc_id", row.cited_doc_ids)
     .gte("confidence", 0.6);
-  const replaced = new Set((rels ?? []).map((r) => r.old_doc_id));
+  const replacedByMap = new Map((rels ?? []).map((r) => [r.old_doc_id, r.new_doc_id]));
   const docs = row.cited_doc_ids.map((id) => byId.get(id)).filter((d): d is DocRow => Boolean(d));
-  const primary = docs.find((d) => !replaced.has(d.id));
+  const primary = docs.find((d) => !replacedByMap.has(d.id));
   const steps = primary ? stepsOf(primary) : [];
+  const notes: string[] = [];
+  for (const d of docs) {
+    const newerId = replacedByMap.get(d.id);
+    if (!newerId) continue;
+    const newer = byId.get(newerId);
+    notes.push(supersededNote(d.title, d.posted_at, newer));
+  }
+  if (primary?.deadline && isPreviousAcademicYear(primary.posted_at, new Date())) {
+    notes.push(
+      `Thông báo chính đăng ngày ${formatVnDate(primary.posted_at)}, thuộc năm học trước. Thông báo cho năm học này có thể chưa được đăng.`,
+    );
+  }
   return {
     status: "answered",
     answer: row.answer,
@@ -135,10 +160,10 @@ async function cachedAnswer(question: string, profile: Profile, started: number)
       url: d.url,
       posted_at: d.posted_at,
       unit: d.unit,
-      superseded: replaced.has(d.id),
+      superseded: replacedByMap.has(d.id),
     })),
     checklist: primary && steps.length > 0 ? { title: primary.title, steps, deadline: primary.deadline } : null,
-    superseded_notes: [],
+    superseded_notes: notes,
     trace: [{ step: "Bộ nhớ đệm", detail: `Câu hỏi giống hệt đã được trả lời trong ${CACHE_HOURS} giờ qua, chưa có dữ liệu mới → dùng lại` }],
     latency_ms: Date.now() - started,
   };
@@ -249,9 +274,7 @@ export async function askQuestion(
   const notes: string[] = [...audienceNotes];
   for (const r of resolved.filter((x) => x.superseded)) {
     const newer = byId.get(r.replacedBy ?? "");
-    notes.push(
-      `Thông báo “${r.doc.title}” (${formatVnDate(r.doc.posted_at)}) đã được thay thế bởi thông báo ngày ${formatVnDate(newer?.posted_at ?? null)}.`,
-    );
+    notes.push(supersededNote(r.doc.title, r.doc.posted_at, newer));
   }
   trace.push({
     step: "Kiểm tra phiên bản",
