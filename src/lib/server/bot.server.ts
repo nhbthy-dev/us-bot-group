@@ -61,10 +61,18 @@ async function handleText(chatId: number, text: string) {
     await sendMessage(chatId, WELCOME, { reply_markup: cohortKeyboard() });
     return;
   }
+  if (cmd === "/huy" || cmd === "/tat") {
+    await supabaseAdmin.from("subscribers").delete().eq("telegram_chat_id", chatId);
+    await sendMessage(
+      chatId,
+      "Đã tắt nhận thông báo Radar tự động. Bạn vẫn có thể hỏi mình bất cứ lúc nào, hoặc gõ /hoso để bật lại Radar.",
+    );
+    return;
+  }
   if (cmd === "/help") {
     await sendMessage(
       chatId,
-      "Gõ câu hỏi về học vụ, thủ tục, dịch vụ của trường. /hoso: đổi khóa và chương trình.",
+      "Gõ câu hỏi về học vụ, thủ tục, dịch vụ của trường.\n/hoso: chọn hoặc đổi khóa và chương trình để nhận Radar.\n/huy: ngừng nhận thông báo Radar tự động.",
     );
     return;
   }
@@ -116,6 +124,7 @@ export async function setupTelegram(origin: string, secret: string) {
     commands: [
       { command: "start", description: "Bắt đầu và chọn khóa" },
       { command: "hoso", description: "Đổi khóa / chương trình" },
+      { command: "huy", description: "Tắt nhận thông báo Radar" },
       { command: "help", description: "Hướng dẫn" },
     ],
   });

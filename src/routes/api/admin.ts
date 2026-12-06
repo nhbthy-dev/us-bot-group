@@ -7,6 +7,7 @@ type AdminBody = {
   relationId?: string;
   logId?: string;
   reply?: string;
+  force?: boolean;
   source?: {
     id?: string;
     name?: string;
@@ -114,11 +115,20 @@ export const Route = createFileRoute("/api/admin")({
                 return Response.json({ error: "URL không hợp lệ" }, { status: 400 });
               }
               const { ingestPage } = await import("@/lib/server/crawl.server");
-              return Response.json({ result: await ingestPage(body.url, null) });
+              const result = await ingestPage(body.url, null);
+              if (result.status === "new") {
+                const { runRadar } = await import("@/lib/server/radar.server");
+                return Response.json({ result, radar: await runRadar() });
+              }
+              return Response.json({ result });
             }
             case "radar": {
               const { runRadar } = await import("@/lib/server/radar.server");
               return Response.json({ radar: await runRadar() });
+            }
+            case "digest": {
+              const { runDeadlineDigest } = await import("@/lib/server/radar.server");
+              return Response.json({ digest: await runDeadlineDigest(new Date(), { force: Boolean(body.force) }) });
             }
             case "replay": {
               if (!body.relationId) return Response.json({ error: "Thiếu relationId" }, { status: 400 });

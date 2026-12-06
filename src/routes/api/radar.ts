@@ -14,13 +14,14 @@ export const Route = createFileRoute("/api/radar")({
         const { matchesProfile } = await import("@/lib/core/profile");
         const { isImportant } = await import("@/lib/core/importance");
         const { vnDateString } = await import("@/lib/core/dates");
-        const since = new Date(Date.now() - 45 * 86_400_000).toISOString().slice(0, 10);
+        const since = vnDateString(new Date(Date.now() - 45 * 86_400_000));
         const { data: docs } = await supabaseAdmin
           .from("documents")
           .select("id, title, url, summary, deadline, posted_at, unit, applies_khoa, applies_ct, event_type")
-          .gte("posted_at", since)
-          .order("posted_at", { ascending: false })
-          .limit(60);
+          .or(`posted_at.gte.${since},and(posted_at.is.null,doc_type.eq.thong_bao,fetched_at.gte.${since})`)
+          .order("posted_at", { ascending: false, nullsFirst: false })
+          .order("fetched_at", { ascending: false })
+          .limit(100);
         const visible = (docs ?? []).filter((d) => allCohorts || matchesProfile(d, { khoa, ct }));
         const items = visible.slice(0, 12);
         const ids = items.map((d) => d.id);

@@ -14,6 +14,8 @@ describe("dates", () => {
   });
   it("counts days and quiet hours (UTC+7)", () => {
     expect(daysUntil("2026-12-05", new Date("2026-11-28T10:00:00Z"))).toBe(7);
+    // 23:30 UTC on Nov 28 is 06:30 VN on Nov 29
+    expect(daysUntil("2026-11-29", new Date("2026-11-28T23:30:00Z"))).toBe(0);
     expect(isQuietHours(new Date("2026-11-28T17:00:00Z"))).toBe(true); // 00:00 VN
     expect(isQuietHours(new Date("2026-11-28T03:00:00Z"))).toBe(false); // 10:00 VN
     expect(formatVnDate("2026-12-05")).toBe("05/12/2026");

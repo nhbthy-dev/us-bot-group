@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { countdownText, escapeHtml, formatAnswerForTelegram, formatRadarAlert } from "../format";
+import {
+  countdownText,
+  escapeHtml,
+  formatAnswerForTelegram,
+  formatRadarAlert,
+  truncateTelegramHtml,
+} from "../format";
 import { matchesProfile } from "../profile";
 import { isRelevant, tokenCoverage } from "../relevance";
 
@@ -42,11 +48,51 @@ describe("format", () => {
   });
   it("labels replayed radar alerts", () => {
     const msg = formatRadarAlert(
-      { title: "Gia hạn học phí", url: "https://hcmus.edu.vn/x", summary: null, deadline: null, posted_at: "2026-11-28", unit: "Phòng Đào tạo", replacesPostedAt: "2026-11-03", replayOf: "2026-11-28" },
+      {
+        title: "Gia hạn học phí",
+        url: "https://hcmus.edu.vn/x",
+        summary: null,
+        deadline: null,
+        posted_at: "2026-11-28",
+        unit: "Phòng Đào tạo",
+        replacesPostedAt: "2026-11-03",
+        replayOf: "2026-11-28",
+        important: true,
+      },
       today,
     );
     expect(msg).toContain("[Phát lại sự kiện thật ngày 28/11/2026]");
+    expect(msg).toContain("❗ QUAN TRỌNG");
     expect(msg).toContain("Thay thế thông báo ngày 03/11/2026");
+  });
+  it("falls back to generic replacement note when old posted_at is null", () => {
+    const msg = formatRadarAlert(
+      {
+        title: "Điều chỉnh lịch thi",
+        url: "https://hcmus.edu.vn/y",
+        summary: null,
+        deadline: null,
+        posted_at: "2026-11-28",
+        unit: "Phòng Đào tạo",
+        replacesPostedAt: null,
+        replacesOld: true,
+        replayOf: null,
+      },
+      today,
+    );
+    expect(msg).toContain("Thay thế thông báo trước đó");
+  });
+  it("truncates Telegram HTML without leaving unclosed tags", () => {
+    const html = '<b>Tiêu đề</b>\n<a href="https://hcmus.edu.vn">Rất dài ' + "a".repeat(80) + "</a>";
+    const cut = truncateTelegramHtml(html, 50);
+    expect(cut.length).toBeLessThanOrEqual(50);
+    expect(cut).toContain("<b>Tiêu đề</b>");
+    expect(cut.endsWith("…")).toBe(true);
+
+    const singleLine = "<b>" + "x".repeat(60) + "&amp;</b>";
+    const cutSingle = truncateTelegramHtml(singleLine, 35);
+    expect(cutSingle.length).toBeLessThanOrEqual(35);
+    expect(cutSingle).toContain("</b>");
   });
 });
 
