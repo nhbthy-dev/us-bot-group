@@ -191,6 +191,14 @@ function AdminPage() {
             <button className={btn} disabled={busy !== null} onClick={() => void run("radar")}>
               Chạy Radar
             </button>
+            <button
+              className={btn}
+              disabled={busy !== null}
+              title="Gửi bản tin các hạn chót quan trọng trong 3 ngày tới qua Telegram"
+              onClick={() => void run("digest", { force: true })}
+            >
+              Gửi bản tin hạn chót
+            </button>
             <button className={btn} disabled={busy !== null} onClick={() => void run("telegram_setup")}>
               Đăng ký webhook Telegram
             </button>

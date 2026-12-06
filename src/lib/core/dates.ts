@@ -34,9 +34,10 @@ export function isPreviousAcademicYear(postedAt: string | null, today: Date): bo
   return postedAt < academicYearStart(today);
 }
 
-/** Whole days from today (UTC date) until an ISO date; negative when past. */
+/** Whole days from today (Vietnam UTC+7 date) until an ISO date; negative when past. */
 export function daysUntil(isoDate: string, today: Date): number {
-  const t = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
+  const [ty, tm, td] = vnDateString(today).split("-").map(Number);
+  const t = Date.UTC(ty ?? 0, (tm ?? 1) - 1, td ?? 1);
   const [y, m, d] = isoDate.split("-").map(Number);
   return Math.round((Date.UTC(y ?? 0, (m ?? 1) - 1, d ?? 1) - t) / 86_400_000);
 }
