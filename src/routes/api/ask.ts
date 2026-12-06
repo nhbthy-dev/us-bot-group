@@ -13,8 +13,12 @@ export const Route = createFileRoute("/api/ask")({
         if (question.length < 2 || question.length > 500) {
           return Response.json({ error: "Câu hỏi cần từ 2 đến 500 ký tự." }, { status: 400 });
         }
-        const khoa = typeof body?.khoa === "number" ? body.khoa : null;
-        const ct = typeof body?.ct === "string" ? body.ct : null;
+        const khoa =
+          typeof body?.khoa === "number" && Number.isInteger(body.khoa) && body.khoa >= 2000 && body.khoa <= 2100
+            ? body.khoa
+            : null;
+        const ct =
+          body?.ct === "dai_tra" || body?.ct === "clc" || body?.ct === "tien_tien" ? body.ct : null;
         const { askQuestion } = await import("@/lib/server/ask.server");
         const { studentFromRequest } = await import("@/lib/server/auth.server");
         try {
