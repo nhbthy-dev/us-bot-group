@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CalendarDays, MessageSquare } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import DocumentSearchModule from "@/components/DocumentSearchModule";
 
 import { ScheduleIcsPanel } from "@/components/ScheduleIcsPanel";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -414,6 +415,9 @@ function ChatPage() {
           Quản trị
         </Link>
       </header>
+      <div className="mx-auto max-w-7xl px-4">
+        <DocumentSearchModule />
+      </div>
 
       <Tabs defaultValue="chat" className="mx-auto max-w-7xl px-4 pb-8">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
