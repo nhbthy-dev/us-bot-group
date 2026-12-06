@@ -1,6 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { CalendarDays, MessageSquare } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import DocumentSearchModule from "@/components/DocumentSearchModule";
 
+import { ScheduleIcsPanel } from "@/components/ScheduleIcsPanel";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { countdownText } from "@/lib/core/format";
 import { formatVnDate } from "@/lib/core/dates";
@@ -411,8 +415,26 @@ function ChatPage() {
           Quản trị
         </Link>
       </header>
+      <div className="mx-auto max-w-7xl px-4">
+        <DocumentSearchModule />
+      </div>
 
-      <main className="mx-auto grid max-w-7xl gap-4 px-4 pb-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <Tabs defaultValue="chat" className="mx-auto max-w-7xl px-4 pb-8">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <TabsList>
+            <TabsTrigger value="chat" className="gap-1.5">
+              <MessageSquare className="h-4 w-4" />
+              Trợ lý học vụ &amp; Radar
+            </TabsTrigger>
+            <TabsTrigger value="schedule" className="gap-1.5">
+              <CalendarDays className="h-4 w-4" />
+              Thời khóa biểu &amp; Lịch thi (.ics)
+            </TabsTrigger>
+          </TabsList>
+        </div>
+
+        <TabsContent value="chat" forceMount className="mt-0 data-[state=inactive]:hidden">
+          <main className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <section className="flex h-[78vh] min-h-[520px] flex-col rounded-xl border border-slate-300 bg-white dark:border-slate-800 dark:bg-slate-900">
           <div ref={logRef} className="flex-1 space-y-3 overflow-y-auto p-4" aria-live="polite">
             {msgs.map((m) => (
@@ -593,6 +615,12 @@ function ChatPage() {
           </div>
         </aside>
       </main>
+        </TabsContent>
+
+        <TabsContent value="schedule" forceMount className="mt-0 data-[state=inactive]:hidden">
+          <ScheduleIcsPanel />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
