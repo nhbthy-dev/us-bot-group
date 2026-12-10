@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { academicYearStart, daysUntil, formatVnDate, isPreviousAcademicYear, isQuietHours, parseVietnameseDate } from "../dates";
+import { academicYearStart, daysUntil, formatVnDate, isPreviousAcademicYear, isQuietHours, parseVietnameseDate, recencyBonus } from "../dates";
 
 describe("dates", () => {
   it("parses short and long Vietnamese dates", () => {
@@ -19,5 +19,15 @@ describe("dates", () => {
     expect(isQuietHours(new Date("2026-11-28T17:00:00Z"))).toBe(true); // 00:00 VN
     expect(isQuietHours(new Date("2026-11-28T03:00:00Z"))).toBe(false); // 10:00 VN
     expect(formatVnDate("2026-12-05")).toBe("05/12/2026");
+  });
+
+  it("ranks current-year notices above notices older than last academic year", () => {
+    const today = new Date("2026-12-10T03:00:00Z");
+    expect(recencyBonus("2026-10-20", today)).toBe(2);
+    expect(recencyBonus("2026-08-01", today)).toBe(2);
+    expect(recencyBonus("2026-03-01", today)).toBe(0);
+    expect(recencyBonus("2025-08-01", today)).toBe(0);
+    expect(recencyBonus("2022-05-09", today)).toBe(-3);
+    expect(recencyBonus(null, today)).toBe(0);
   });
 });

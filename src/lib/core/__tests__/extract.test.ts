@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractArticleLinks, extractMainText, extractPdfLinks, extractPostedAt, extractTitle, pdfUploadDate } from "../extract";
+import { extractArticleLinks, extractAttachmentLinks, extractMainText, extractPdfLinks, extractPostedAt, extractTitle, pdfUploadDate } from "../extract";
 
 const listing = `<html><body><nav><a href="/">Trang chủ</a></nav>
 <a href="/tin-tuc/d/123-thong-bao-dang-ky-hoc-phan">Thông báo đăng ký học phần học kỳ 2 năm học 2026-2027</a>
@@ -45,5 +45,27 @@ describe("extract", () => {
     expect(text).not.toContain("bản quyền");
     expect(extractPostedAt(detail, text)).toBe("2026-11-25");
     expect(extractPdfLinks(detail, "https://hcmus.edu.vn/a/b")).toEqual(["https://hcmus.edu.vn/files/lich-thi.pdf"]);
+  });
+
+  it("keeps Excel attachments of a short Khảo thí exam-schedule page", () => {
+    const html = `<div class="dd-article"><p>Sinh viên xem trong file đính kèm.</p>
+      <p>Sinh viên vui lòng theo dõi thông tin thường xuyên.</p>
+      <a href="/attachments/article/985/LICH_THI_CUOI_KY_HK1_2627_CQUY_LINH%20TRUNG%20VA%20NVC.xlsx">
+        <img src="/media/com_attachments/images/file_icons/excelx.gif"> LICH_THI.xlsx</a></div>`;
+    expect(extractMainText(html).length).toBeLessThan(150);
+    expect(extractAttachmentLinks(html, "https://ktdbcl.hcmus.edu.vn/index.php/cong-tac-kh-o-thi/l-ch-thi-h-c-ky/985-x")).toEqual([
+      {
+        url: "https://ktdbcl.hcmus.edu.vn/attachments/article/985/LICH_THI_CUOI_KY_HK1_2627_CQUY_LINH%20TRUNG%20VA%20NVC.xlsx",
+        name: "LICH_THI_CUOI_KY_HK1_2627_CQUY_LINH TRUNG VA NVC.xlsx",
+      },
+    ]);
+  });
+
+  it("keeps Google Drive links with their label and ignores PDFs and ordinary pages", () => {
+    const html = `<a href="https://drive.google.com/file/d/1tbXUrarMwrSVxnFXEc6V0ZnmQFgVUCZ3/view?usp=drivesdk">TB1493 thu hoc phi HK1 26 27</a>
+      <a href="/files/quy-che.pdf">Quy chế</a><a href="/phong-dao-tao/">Phòng Đào tạo</a>`;
+    expect(extractAttachmentLinks(html, "https://hcmus.edu.vn/thong-bao/")).toEqual([
+      { url: "https://drive.google.com/file/d/1tbXUrarMwrSVxnFXEc6V0ZnmQFgVUCZ3/view?usp=drivesdk", name: "TB1493 thu hoc phi HK1 26 27" },
+    ]);
   });
 });

@@ -1,6 +1,6 @@
 /** Question answering (RAG) with a step-by-step trace for the UI. */
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { formatVnDate, isPreviousAcademicYear } from "@/lib/core/dates";
+import { formatVnDate, isPreviousAcademicYear, recencyBonus } from "@/lib/core/dates";
 import type { ChecklistView, CitationView } from "@/lib/core/format";
 import { checkGuard } from "@/lib/core/guard";
 import { buildTsQuery, expandAbbreviations } from "@/lib/core/normalize";
@@ -232,10 +232,13 @@ export async function askQuestion(
   }
   trace.push({ step: "Ngưỡng liên quan", detail: `${ranked.length} tài liệu khớp đủ từ khóa` });
 
+  const now = new Date();
   const scores = new Map(ranked.map((id, index) => {
     const d = byId.get(id);
     return [id, {
-      score: d ? rerankScore(expanded, d.title, bestPassage(d.content, expanded, 2500)) : 0,
+      score: d
+        ? rerankScore(expanded, d.title, bestPassage(d.content, expanded, 2500)) + recencyBonus(d.posted_at, now)
+        : 0,
       index,
     }] as const;
   }));
