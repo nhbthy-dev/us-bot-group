@@ -79,7 +79,6 @@ const CHIPS = [
   "Khi nào đăng ký học phần HK2?",
   "hạn đóng hp khi nào v",
   "Làm sao phúc khảo bài thi?",
-  "xin giấy xn sv ở đâu",
   "Điều kiện xét tốt nghiệp là gì?",
   "Lịch thi cuối kỳ xem ở đâu?",
 ];
