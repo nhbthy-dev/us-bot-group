@@ -1,9 +1,10 @@
 /** Crawler: listing → detail pages → AI annotation → supersession → upsert. */
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import {
-  extractArticleLinks, extractMainText, extractPaginationLinks, extractPdfLinks, extractPostedAt,
+  extractArticleLinks, extractAttachmentLinks, extractMainText, extractPaginationLinks, extractPdfLinks, extractPostedAt,
   driveDownloadUrl, extractSitemapLinks, extractTitle, isPdfUrl, pdfTitleFromUrl, pdfUploadDate, sanitizeText, sha256,
 } from "@/lib/core/extract";
+import type { AttachmentLink } from "@/lib/core/extract";
 import { detectSupersession, findAmendmentKeyword, type DocFacts } from "@/lib/core/supersession";
 import { annotateDocument, type DocAnnotation } from "./ai.server";
 import { fetchPdfText } from "./pdf.server";
@@ -64,12 +65,15 @@ async function readSource(url: string) {
   if (isPdfUrl(url) || drive) {
     const pdf = await fetchPdfText(drive ?? url);
     const title = drive ? (pdf.title ?? "Tài liệu Google Drive") : pdfTitleFromUrl(url);
-    return { html: "", title, text: pdf.text ?? "", pdfs: [] as string[], isPdf: true, error: pdf.error };
+    return {
+      html: "", title, text: pdf.text ?? "", pdfs: [] as string[], files: [] as AttachmentLink[], isPdf: true,
+      error: pdf.error,
+    };
   }
   const html = await fetchText(url);
   return {
-    html, title: extractTitle(html), text: extractMainText(html), pdfs: extractPdfLinks(html, url), isPdf: false,
-    error: undefined as string | undefined,
+    html, title: extractTitle(html), text: extractMainText(html), pdfs: extractPdfLinks(html, url),
+    files: extractAttachmentLinks(html, url), isPdf: false, error: undefined as string | undefined,
   };
 }
 
@@ -79,22 +83,34 @@ async function readSource(url: string) {
  * downloaded again when the page itself changed.
  */
 export async function ingestPage(url: string, source: SourceRow | null): Promise<IngestResult> {
-  const { html, title, text, pdfs, isPdf, error } = await readSource(url);
-  if (text.length < (isPdf ? 80 : 150) && pdfs.length === 0) {
+  const { html, title, text, pdfs, files, isPdf, error } = await readSource(url);
+  // A short notice that only says "xem file đính kèm" is still worth keeping: its title and
+  // attachment links let the bot answer "xem ở đâu" with the official link.
+  if (text.length < (isPdf ? 80 : 150) && pdfs.length === 0 && files.length === 0) {
     return { status: "skipped", url, title, relations: 0, reason: error ?? "Trang quá ngắn, không có nội dung" };
   }
 
-  const base = [text, ...pdfs.map((p) => `Tệp đính kèm: ${p}`)].join("\n");
+  const base = [
+    text,
+    ...pdfs.map((p) => `Tệp đính kèm: ${p}`),
+    ...files.map((f) => `Tệp đính kèm: ${f.name} (${f.url})`),
+  ].join("\n");
   const hash = await sha256(base);
   const { data: existing } = await supabaseAdmin
     .from("documents").select("id, content_hash").eq("url", url).maybeSingle();
   if (existing?.content_hash === hash) return { status: "unchanged", url, title, relations: 0, docId: existing.id };
 
   let content = base;
-  for (const pdfUrl of pdfs.slice(0, MAX_PDFS_PER_PAGE)) {
+  // Google Drive files linked from a notice are usually the PDF itself (e.g. thông báo học phí).
+  const driveFiles = files.flatMap((f) => {
+    const download = driveDownloadUrl(f.url);
+    return download ? [{ link: f.url, download }] : [];
+  });
+  const toRead = [...pdfs.map((p) => ({ link: p, download: p })), ...driveFiles].slice(0, MAX_PDFS_PER_PAGE);
+  for (const { link, download } of toRead) {
     await sleep(DELAY_MS);
-    const { text: pdfText } = await fetchPdfText(pdfUrl);
-    if (pdfText) content += `\n\n--- Nội dung tệp đính kèm (${pdfUrl}) ---\n${pdfText}`;
+    const { text: pdfText } = await fetchPdfText(download);
+    if (pdfText) content += `\n\n--- Nội dung tệp đính kèm (${link}) ---\n${pdfText}`;
   }
 
   const postedAt = extractPostedAt(html, text) ?? (isPdf ? pdfUploadDate(url) : null);

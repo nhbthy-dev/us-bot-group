@@ -34,6 +34,19 @@ export function isPreviousAcademicYear(postedAt: string | null, today: Date): bo
   return postedAt < academicYearStart(today);
 }
 
+/**
+ * Ranking adjustment by how recent a notice is: +2 in the current academic year,
+ * 0 in the previous one or when undated, -3 when older (e.g. a 2022 tuition notice
+ * should not outrank this year's when asking "hạn đóng học phí").
+ */
+export function recencyBonus(postedAt: string | null, today: Date): number {
+  if (!postedAt) return 0;
+  const start = academicYearStart(today);
+  if (postedAt >= start) return 2;
+  const previousStart = `${Number(start.slice(0, 4)) - 1}${start.slice(4)}`;
+  return postedAt >= previousStart ? 0 : -3;
+}
+
 /** Whole days from today (Vietnam UTC+7 date) until an ISO date; negative when past. */
 export function daysUntil(isoDate: string, today: Date): number {
   const [ty, tm, td] = vnDateString(today).split("-").map(Number);

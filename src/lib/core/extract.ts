@@ -114,6 +114,41 @@ export function extractPdfLinks(html: string, pageUrl: string): string[] {
   return [...out];
 }
 
+export interface AttachmentLink {
+  url: string;
+  /** File name shown to students, e.g. "LICH_THI_CUOI_KY_HK1_2627.xlsx". */
+  name: string;
+}
+
+const OFFICE_FILE = /\.(xlsx?|docx?|pptx?|csv)(?:[?#].*)?$/i;
+const GOOGLE_FILE = /^https:\/\/(?:drive|docs)\.google\.com\//i;
+const MAX_ATTACHMENTS = 10;
+
+/**
+ * Non-PDF attachments of a notice: Office files (lịch thi đăng dạng Excel) and Google
+ * Drive/Docs/Sheets links. PDFs are handled by extractPdfLinks. Keeping these lets a
+ * short page such as "Sinh viên xem trong file đính kèm" still be answered with its link.
+ */
+export function extractAttachmentLinks(html: string, pageUrl: string): AttachmentLink[] {
+  const out = new Map<string, AttachmentLink>();
+  for (const m of html.matchAll(/<a\b[^>]*\bhref\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
+    const url = resolveUrl(m[1] ?? "", pageUrl);
+    if (!url || out.has(url) || isPdfUrl(url)) continue;
+    if (!OFFICE_FILE.test(url) && !GOOGLE_FILE.test(url)) continue;
+    let fileName = url.split(/[?#]/)[0]?.split("/").pop() ?? "";
+    try {
+      fileName = decodeURIComponent(fileName);
+    } catch {
+      /* keep raw */
+    }
+    const label = stripTags(m[2] ?? "").replace(/\s+/g, " ").trim();
+    const name = OFFICE_FILE.test(url) ? fileName : label || "Tài liệu Google";
+    out.set(url, { url, name: name || url });
+    if (out.size >= MAX_ATTACHMENTS) break;
+  }
+  return [...out.values()];
+}
+
 /** Hex sha256 using Web Crypto (Workers + Node). */
 export async function sha256(text: string): Promise<string> {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
