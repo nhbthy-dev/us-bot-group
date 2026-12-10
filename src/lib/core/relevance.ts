@@ -47,6 +47,21 @@ export function rerankScore(question: string, title: string, passage: string): n
   return keywordCount + 2 * pairCount + titleBonus;
 }
 
+const TIME_SENSITIVE = [
+  /\bhan\b(?! che)/, /\bkhi nao\b/, /\bbao gio\b/, /\bluc nao\b/, /\bngay nao\b/, /\bthoi gian\b/,
+  /\blich\b/, /\bhoc ky\b/, /\bhk\s?\d\b/, /\bdot\b/, /\bnam nay\b/, /\bky nay\b/, /\bhien tai\b/,
+  /\bmoi nhat\b/, /\bsap toi\b/, /\bdeadline\b/, /\bhoc phi\b/, /\bco chua\b/,
+];
+
+/**
+ * Questions about a date, schedule or "this semester" need the newest notice; procedure
+ * questions ("xin giấy xác nhận thế nào") do not, so recency must not reorder them.
+ */
+export function isTimeSensitiveQuestion(question: string): boolean {
+  const plain = removeDiacritics(question.toLowerCase());
+  return TIME_SENSITIVE.some((re) => re.test(plain));
+}
+
 /** The model answered that the sources do not contain the information. */
 export function answerSaysNotFound(answer: string): boolean {
   return /(chưa|không) (tìm thấy|có thông tin)/i.test(answer) && !/\[\d+\]/.test(answer);

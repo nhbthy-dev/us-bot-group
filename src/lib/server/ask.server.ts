@@ -5,7 +5,7 @@ import type { ChecklistView, CitationView } from "@/lib/core/format";
 import { checkGuard } from "@/lib/core/guard";
 import { buildTsQuery, expandAbbreviations } from "@/lib/core/normalize";
 import { matchesProfile, type Profile } from "@/lib/core/profile";
-import { answerSaysNotFound, bestPassage, isRelevant, rerankScore } from "@/lib/core/relevance";
+import { answerSaysNotFound, bestPassage, isRelevant, isTimeSensitiveQuestion, rerankScore } from "@/lib/core/relevance";
 import { resolveVersions, type Relation } from "@/lib/core/resolve";
 import { generateGroundedAnswer, type AnswerSource } from "./ai.server";
 
@@ -233,11 +233,13 @@ export async function askQuestion(
   trace.push({ step: "Ngưỡng liên quan", detail: `${ranked.length} tài liệu khớp đủ từ khóa` });
 
   const now = new Date();
+  // Recency only reorders date/schedule questions; a procedure guide from last year is still valid.
+  const useRecency = isTimeSensitiveQuestion(expanded);
   const scores = new Map(ranked.map((id, index) => {
     const d = byId.get(id);
     return [id, {
       score: d
-        ? rerankScore(expanded, d.title, bestPassage(d.content, expanded, 2500)) + recencyBonus(d.posted_at, now)
+        ? rerankScore(expanded, d.title, bestPassage(d.content, expanded, 2500)) + (useRecency ? recencyBonus(d.posted_at, now) : 0)
         : 0,
       index,
     }] as const;
