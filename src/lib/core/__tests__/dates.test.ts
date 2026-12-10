@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { academicYearStart, daysUntil, formatVnDate, isPreviousAcademicYear, isQuietHours, parseVietnameseDate, recencyBonus } from "../dates";
+import { academicYearStart, daysUntil, formatVnDate, isPreviousAcademicYear, isQuietHours, parseVietnameseDate, recencyAdjust, recencyBonus } from "../dates";
 
 describe("dates", () => {
   it("parses short and long Vietnamese dates", () => {
@@ -29,5 +29,15 @@ describe("dates", () => {
     expect(recencyBonus("2025-08-01", today)).toBe(0);
     expect(recencyBonus("2022-05-09", today)).toBe(-3);
     expect(recencyBonus(null, today)).toBe(0);
+  });
+
+  it("penalises only stale notices for non-time questions and keeps regulations neutral", () => {
+    const today = new Date("2026-12-10T03:00:00Z");
+    expect(recencyAdjust({ posted_at: "2024-01-11", doc_type: "thong_bao" }, false, today)).toBe(-3);
+    expect(recencyAdjust({ posted_at: "2026-11-13", doc_type: "thong_bao" }, false, today)).toBe(0);
+    expect(recencyAdjust({ posted_at: "2026-04-01", doc_type: "thu_tuc" }, false, today)).toBe(0);
+    expect(recencyAdjust({ posted_at: "2021-09-24", doc_type: "quy_che" }, false, today)).toBe(0);
+    expect(recencyAdjust({ posted_at: "2026-10-20", doc_type: "thong_bao" }, true, today)).toBe(2);
+    expect(recencyAdjust({ posted_at: "2022-05-09", doc_type: "thong_bao" }, true, today)).toBe(-3);
   });
 });

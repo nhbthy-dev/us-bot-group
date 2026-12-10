@@ -47,6 +47,21 @@ export function recencyBonus(postedAt: string | null, today: Date): number {
   return postedAt >= previousStart ? 0 : -3;
 }
 
+/**
+ * Ranking adjustment used by the answer pipeline. Date/schedule questions get the full recency
+ * bonus. Other questions only penalise notices ("thong_bao") older than last academic year, such as
+ * a 2023 diploma-pickup notice; regulations, handbooks and procedure guides stay neutral.
+ */
+export function recencyAdjust(
+  doc: { posted_at: string | null; doc_type: string },
+  timeSensitive: boolean,
+  today: Date,
+): number {
+  const bonus = recencyBonus(doc.posted_at, today);
+  if (timeSensitive) return bonus;
+  return doc.doc_type === "thong_bao" ? Math.min(0, bonus) : 0;
+}
+
 /** Whole days from today (Vietnam UTC+7 date) until an ISO date; negative when past. */
 export function daysUntil(isoDate: string, today: Date): number {
   const [ty, tm, td] = vnDateString(today).split("-").map(Number);
