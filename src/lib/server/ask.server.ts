@@ -5,7 +5,7 @@ import type { ChecklistView, CitationView } from "@/lib/core/format";
 import { checkGuard } from "@/lib/core/guard";
 import { buildTsQuery, expandAbbreviations } from "@/lib/core/normalize";
 import { matchesProfile, type Profile } from "@/lib/core/profile";
-import { answerSaysNotFound, bestPassage, isRelevant } from "@/lib/core/relevance";
+import { answerSaysNotFound, bestPassage, isRelevant, rerankScore } from "@/lib/core/relevance";
 import { resolveVersions, type Relation } from "@/lib/core/resolve";
 import { generateGroundedAnswer, type AnswerSource } from "./ai.server";
 
@@ -210,7 +210,7 @@ export async function askQuestion(
   }
   const { data: hits, error: searchError } = await supabaseAdmin.rpc("search_documents", {
     q: tsq,
-    lim: 12,
+    lim: 30,
   });
   if (searchError) throw new Error(`Tìm kiếm lỗi: ${searchError.message}`);
   const ids = (hits ?? []).map((h) => h.id);
@@ -231,6 +231,24 @@ export async function askQuestion(
     return done({ status: "not_found", answer: NOT_FOUND, ...empty });
   }
   trace.push({ step: "Ngưỡng liên quan", detail: `${ranked.length} tài liệu khớp đủ từ khóa` });
+
+  const scores = new Map(ranked.map((id, index) => {
+    const d = byId.get(id);
+    return [id, {
+      score: d ? rerankScore(expanded, d.title, bestPassage(d.content, expanded, 2500)) : 0,
+      index,
+    }] as const;
+  }));
+  ranked.sort((a, b) => {
+    const left = scores.get(a);
+    const right = scores.get(b);
+    if (!left || !right) return 0;
+    return right.score - left.score || left.index - right.index;
+  });
+  trace.push({
+    step: "Xếp hạng lại",
+    detail: ranked.slice(0, 3).map((id) => byId.get(id)?.title ?? "").join(" · "),
+  });
 
   // profile filter: prefer what applies to the student, but still answer questions about
   // other cohorts (e.g. a 2nd-year student asking about graduation) with a clear note.

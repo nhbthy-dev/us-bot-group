@@ -30,6 +30,23 @@ export function isRelevant(question: string, docText: string, minCoverage = MIN_
   return tokenCoverage(question, docText) >= minCoverage && hasPhraseMatch(question, docText);
 }
 
+/** Rank a title and selected passage by distinct keywords and adjacent keyword pairs. */
+export function rerankScore(question: string, title: string, passage: string): number {
+  const q = searchTokens(question);
+  const titleWords = new Set(removeDiacritics(title.toLowerCase()).match(/[a-z0-9]+/g) ?? []);
+  const words = removeDiacritics(`${title} ${passage}`.toLowerCase()).match(/[a-z0-9]+/g) ?? [];
+  const wordSet = new Set(words);
+  const pairs = new Set<string>();
+  for (let i = 0; i + 1 < words.length; i++) pairs.add(`${words[i]} ${words[i + 1]}`);
+  const keywordCount = q.filter((t) => wordSet.has(t)).length;
+  let pairCount = 0;
+  for (let i = 0; i + 1 < q.length; i++) {
+    if (pairs.has(`${q[i]} ${q[i + 1]}`)) pairCount++;
+  }
+  const titleBonus = q.filter((t) => titleWords.has(t)).length >= 2 ? 3 : 0;
+  return keywordCount + 2 * pairCount + titleBonus;
+}
+
 /** The model answered that the sources do not contain the information. */
 export function answerSaysNotFound(answer: string): boolean {
   return /(chưa|không) (tìm thấy|có thông tin)/i.test(answer) && !/\[\d+\]/.test(answer);
