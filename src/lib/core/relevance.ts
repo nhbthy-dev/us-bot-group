@@ -62,6 +62,41 @@ export function isTimeSensitiveQuestion(question: string): boolean {
   return TIME_SENSITIVE.some((re) => re.test(plain));
 }
 
+/** Audiences outside US BOT's users (undergraduate students); used only when the question does not name them. */
+const OTHER_AUDIENCES = [
+  /\bcao dang\b/, /\bsau dai hoc\b/, /\bcao hoc\b/, /\bnghien cuu sinh\b/, /\bthac si\b/, /\btien si\b/,
+  /\btu xa\b/, /\blien thong\b/,
+];
+
+/**
+ * True when a notice is for another audience (cao đẳng, sau đại học, từ xa, liên thông…) that the
+ * question does not mention. Notices that also cover undergraduates ("đại học hệ chính quy, từ xa
+ * và liên thông") are kept.
+ */
+export function isOtherAudience(question: string, title: string): boolean {
+  const q = removeDiacritics(question.toLowerCase());
+  const t = removeDiacritics(title.toLowerCase());
+  const foreign = OTHER_AUDIENCES.some((re) => re.test(t) && !re.test(q));
+  if (!foreign) return false;
+  const alsoUndergrad = /\bdai hoc\b/.test(t.replace(/sau dai hoc/g, " ")) || /\bdai tra\b/.test(t);
+  return !alsoUndergrad;
+}
+
+/**
+ * Numbers of legal documents named in the question ("nghị định 179", "QĐ 3087", "thông báo số 1493").
+ * If none of the sources contains such a number, the sources are about something else.
+ */
+export function namedDocumentNumbers(question: string): string[] {
+  const q = removeDiacritics(question.toLowerCase());
+  const re = /\b(?:nghi dinh|nd|quyet dinh|qd|thong tu|tt|cong van|cv|thong bao|tb)\s*(?:so\s*)?(\d{2,5})\b/g;
+  return [...new Set([...q.matchAll(re)].map((m) => m[1] as string))];
+}
+
+/** The named numbers that appear in none of the given texts (as a whole number, e.g. "179/2025"). */
+export function missingNumbers(numbers: string[], texts: string[]): string[] {
+  return numbers.filter((n) => !texts.some((t) => new RegExp(`(^|\\D)${n}(\\D|$)`).test(t)));
+}
+
 /** The model answered that the sources do not contain the information. */
 export function answerSaysNotFound(answer: string): boolean {
   return /(chưa|không) (tìm thấy|có thông tin)/i.test(answer) && !/\[\d+\]/.test(answer);

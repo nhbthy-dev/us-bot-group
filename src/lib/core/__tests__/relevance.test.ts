@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { expandAbbreviations } from "../normalize";
-import { bestPassage, isTimeSensitiveQuestion, rerankScore } from "../relevance";
+import {
+  bestPassage, isOtherAudience, isTimeSensitiveQuestion, missingNumbers, namedDocumentNumbers, rerankScore,
+} from "../relevance";
 
 describe("rerankScore", () => {
   it("counts distinct keywords, not repeated occurrences", () => {
@@ -60,5 +62,39 @@ describe("isTimeSensitiveQuestion", () => {
     ]) {
       expect(isTimeSensitiveQuestion(expandAbbreviations(q)), q).toBe(false);
     }
+  });
+});
+
+describe("isOtherAudience", () => {
+  const q = expandAbbreviations("bao nhiêu tín chỉ thì được tốt nghiệp");
+  it("drops cao đẳng, sau đại học, từ xa and liên thông notices the student did not ask about", () => {
+    expect(isOtherAudience(q, "Thông báo nộp hồ sơ xét tốt nghiệp cao đẳng hệ chính quy cho đợt tháng 3 và tháng 5 năm 2024")).toBe(true);
+    expect(isOtherAudience(q, "CHƯƠNG TRÌNH HỌC BỔNG SAU ĐẠI HỌC NĂM 2026 DO TẬP ĐOÀN CT GROUP TÀI TRỢ")).toBe(true);
+    expect(isOtherAudience(q, "Lịch thi cuối kỳ HK1/26-27 hệ đào tạo từ xa")).toBe(true);
+    expect(isOtherAudience(q, "Thông báo nộp học phí HK2/2023-2024 chương trình Liên thông ĐH và Cao đẳng")).toBe(true);
+  });
+  it("keeps undergraduate notices, including ones that also mention other systems", () => {
+    expect(isOtherAudience(q, "Thông báo nộp học phí học kỳ 1/2026-2027, chương trình đại trà")).toBe(false);
+    expect(isOtherAudience(q, "Thông báo nhận bằng tốt nghiệp trình độ đại học hệ chính quy, từ xa và liên thông")).toBe(false);
+    expect(isOtherAudience(q, "Lịch thi cuối kỳ HK1/26-27 chính quy tại LT và NVC")).toBe(false);
+    expect(isOtherAudience(q, "Quy che dao tao 2021")).toBe(false);
+  });
+  it("keeps them when the question asks about that audience", () => {
+    expect(isOtherAudience(expandAbbreviations("học phí hệ từ xa bao nhiêu"), "Lịch thi cuối kỳ HK1/26-27 hệ đào tạo từ xa")).toBe(false);
+    expect(isOtherAudience(expandAbbreviations("học bổng sau đại học"), "CHƯƠNG TRÌNH HỌC BỔNG SAU ĐẠI HỌC NĂM 2026")).toBe(false);
+  });
+});
+
+describe("named document numbers", () => {
+  it("extracts numbers of decrees, decisions and notices named in the question", () => {
+    expect(namedDocumentNumbers(expandAbbreviations("những ngành nào được học bổng nghị định 179"))).toEqual(["179"]);
+    expect(namedDocumentNumbers("Quyết định số 3087 nói gì")).toEqual(["3087"]);
+    expect(namedDocumentNumbers("TOEIC 550 có đủ chuẩn không")).toEqual([]);
+    expect(namedDocumentNumbers("hạn đóng hp khi nào v")).toEqual([]);
+  });
+  it("reports a number missing from every source, matching whole numbers only", () => {
+    expect(missingNumbers(["179"], ["Học bổng sau đại học CT Group", "Học bổng toàn phần"])).toEqual(["179"]);
+    expect(missingNumbers(["179"], ["Thực hiện Nghị định 179/2025/NĐ-CP"])).toEqual([]);
+    expect(missingNumbers(["179"], ["mã 21795"])).toEqual(["179"]);
   });
 });
