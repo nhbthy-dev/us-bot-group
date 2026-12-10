@@ -5,7 +5,10 @@ import type { ChecklistView, CitationView } from "@/lib/core/format";
 import { checkGuard } from "@/lib/core/guard";
 import { buildTsQuery, expandAbbreviations } from "@/lib/core/normalize";
 import { matchesProfile, type Profile } from "@/lib/core/profile";
-import { answerSaysNotFound, bestPassage, isRelevant, isTimeSensitiveQuestion, rerankScore } from "@/lib/core/relevance";
+import {
+  answerSaysNotFound, bestPassage, isOtherAudience, isRelevant, isTimeSensitiveQuestion, missingNumbers,
+  namedDocumentNumbers, rerankScore,
+} from "@/lib/core/relevance";
 import { resolveVersions, type Relation } from "@/lib/core/resolve";
 import { generateGroundedAnswer, type AnswerSource } from "./ai.server";
 
@@ -255,6 +258,17 @@ export async function askQuestion(
     detail: ranked.slice(0, 3).map((id) => byId.get(id)?.title ?? "").join(" · "),
   });
 
+  // Drop notices for other audiences (cao đẳng, sau đại học, từ xa, liên thông) unless asked about.
+  const ownAudience = ranked.filter((id) => !isOtherAudience(expanded, byId.get(id)?.title ?? ""));
+  if (ownAudience.length < ranked.length) {
+    trace.push({
+      step: "Lọc đối tượng",
+      detail: `Bỏ ${ranked.length - ownAudience.length} thông báo dành cho cao đẳng / sau đại học / từ xa / liên thông`,
+    });
+    ranked.splice(0, ranked.length, ...ownAudience);
+  }
+  if (ranked.length === 0) return done({ status: "not_found", answer: NOT_FOUND, ...empty });
+
   // profile filter: prefer what applies to the student, but still answer questions about
   // other cohorts (e.g. a 2nd-year student asking about graduation) with a clear note.
   const mine = ranked.filter((id) => matchesProfile(byId.get(id) as DocRow, profile));
@@ -306,6 +320,16 @@ export async function askQuestion(
         ? `${resolved.filter((x) => x.superseded).length} thông báo cũ đã bị thay thế → dùng bản mới nhất`
         : "Không có thông báo nào bị thay thế",
   });
+
+  // A document number named in the question (e.g. "nghị định 179") must appear in a source.
+  const absent = missingNumbers(
+    namedDocumentNumbers(expanded),
+    resolved.map((r) => `${r.doc.title}\n${r.doc.content}`),
+  );
+  if (absent.length > 0) {
+    trace.push({ step: "Kiểm tra số văn bản", detail: `Nguồn tìm được không nhắc tới số ${absent.join(", ")} → không đoán` });
+    return done({ status: "not_found", answer: NOT_FOUND, ...empty });
+  }
 
   // freshness
   const today = new Date();
