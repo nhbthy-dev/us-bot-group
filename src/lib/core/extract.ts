@@ -127,7 +127,21 @@ export function extractPostedAt(html: string, mainText: string): string | null {
     /"datePublished"\s*:\s*"(\d{4}-\d{2}-\d{2})/i.exec(html) ??
     /<time[^>]+datetime=["'](\d{4}-\d{2}-\d{2})/i.exec(html);
   if (meta?.[1]) return meta[1];
+  // Khảo thí publishes scanned notices: the dated notice image matches the
+  // date printed on the scan, while visitor counters elsewhere are unrelated.
+  const noticeImage = /<img\b[^>]*\bsrc=["'][^"']*\/images\/thongbao\/(\d{4})-(\d{2})-(\d{2})[-_][^"']*["']/i.exec(html);
+  if (noticeImage) {
+    const date = parseVietnameseDate(`${noticeImage[3]}/${noticeImage[2]}/${noticeImage[1]}`);
+    if (date) return date;
+  }
   return parseVietnameseDate(mainText.slice(0, 800)) ?? parseVietnameseDate(mainText);
+}
+
+/** Undated PDFs in WordPress uploads use the first day of their upload month. */
+export function pdfUploadDate(url: string): string | null {
+  if (!isPdfUrl(url)) return null;
+  const match = /\/wp-content\/uploads\/(\d{4})\/(\d{2})\//i.exec(url);
+  return match ? parseVietnameseDate(`01/${match[2]}/${match[1]}`) : null;
 }
 
 /** True when a URL points at a PDF file. */

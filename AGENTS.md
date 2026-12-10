@@ -28,3 +28,6 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- Keep inline Markdown parsing pure and render web formatting with React elements; escape Telegram source text before adding supported tags to prevent HTML injection.
+- For scanned notices, read validated dates from notice-image filenames after publication metadata; use upload-month dates only as a fallback for undated PDFs to avoid unrelated page dates.

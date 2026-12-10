@@ -20,6 +20,34 @@ export function escapeHtml(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
+export interface InlineMarkdownPart {
+  type: "text" | "strong" | "em" | "code";
+  text: string;
+}
+
+/** Parse complete inline delimiters only; unmatched punctuation stays literal. */
+export function parseInlineMarkdown(text: string): InlineMarkdownPart[] {
+  const parts: InlineMarkdownPart[] = [];
+  const pattern = /`([^`\n]+)`|\*\*([^*\n]+)\*\*|(?<!\*)\*([^*\n]+)\*(?!\*)|(?<![\w_])_([^_\n]+)_(?![\w_])/g;
+  let start = 0;
+  for (const match of text.matchAll(pattern)) {
+    if (match.index > start) parts.push({ type: "text", text: text.slice(start, match.index) });
+    if (match[1] !== undefined) parts.push({ type: "code", text: match[1] });
+    else if (match[2] !== undefined) parts.push({ type: "strong", text: match[2] });
+    else parts.push({ type: "em", text: match[3] ?? match[4] ?? "" });
+    start = match.index + match[0].length;
+  }
+  if (start < text.length) parts.push({ type: "text", text: text.slice(start) });
+  return parts;
+}
+
+/** Escape source text before adding Telegram's supported formatting tags. */
+export function formatTelegramMarkdown(text: string): string {
+  return escapeHtml(text).replace(/`([^`\n]+)`|\*\*([^*\n]+)\*\*/g, (_match, code: string | undefined, bold: string | undefined) =>
+    code !== undefined ? `<code>${code}</code>` : `<b>${bold ?? ""}</b>`,
+  ).replace(/\*/g, "");
+}
+
 function safeUrl(url: string): string | null {
   return /^https?:\/\//i.test(url) ? url.replace(/"/g, "%22") : null;
 }
@@ -40,10 +68,10 @@ export function formatAnswerForTelegram(
   notes: string[],
   today: Date,
 ): string {
-  const parts: string[] = [escapeHtml(answer)];
-  for (const n of notes) parts.push(`⚠️ ${escapeHtml(n)}`);
+  const parts: string[] = [formatTelegramMarkdown(answer)];
+  for (const n of notes) parts.push(`⚠️ ${formatTelegramMarkdown(n)}`);
   if (checklist && checklist.steps.length > 0) {
-    const lines = checklist.steps.map((s, i) => `${i + 1}. ${escapeHtml(s)}`);
+    const lines = checklist.steps.map((s, i) => `${i + 1}. ${formatTelegramMarkdown(s)}`);
     const due = checklist.deadline
       ? `\nHạn chót ${formatVnDate(checklist.deadline)} (${countdownText(checklist.deadline, today)})`
       : "";

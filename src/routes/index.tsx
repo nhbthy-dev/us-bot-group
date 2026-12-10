@@ -6,7 +6,7 @@ import DocumentSearchModule from "@/components/DocumentSearchModule";
 import { ScheduleIcsPanel } from "@/components/ScheduleIcsPanel";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
-import { countdownText } from "@/lib/core/format";
+import { countdownText, parseInlineMarkdown } from "@/lib/core/format";
 import { formatVnDate } from "@/lib/core/dates";
 import { COHORTS, PROGRAMS } from "@/lib/core/profile";
 import { parseStudentEmail, studyYear, type StudentIdentity } from "@/lib/core/student";
@@ -176,7 +176,12 @@ function AnswerText({ text, citations }: { text: string; citations: Citation[] }
       {parts.map((p, i) => {
         const m = /^\[(\d+)\]$/.exec(p);
         const c = m ? citations.find((x) => x.n === Number(m[1])) : undefined;
-        if (!c) return <span key={i}>{p}</span>;
+        if (!c) return <span key={i}>{parseInlineMarkdown(p).map((part, j) => {
+          if (part.type === "strong") return <strong key={j}>{part.text}</strong>;
+          if (part.type === "em") return <em key={j}>{part.text}</em>;
+          if (part.type === "code") return <code key={j}>{part.text}</code>;
+          return part.text;
+        })}</span>;
         return (
           <a
             key={i}

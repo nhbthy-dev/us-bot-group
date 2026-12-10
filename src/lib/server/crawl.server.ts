@@ -2,7 +2,7 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import {
   extractArticleLinks, extractMainText, extractPaginationLinks, extractPdfLinks, extractPostedAt,
-  driveDownloadUrl, extractSitemapLinks, extractTitle, isPdfUrl, pdfTitleFromUrl, sanitizeText, sha256,
+  driveDownloadUrl, extractSitemapLinks, extractTitle, isPdfUrl, pdfTitleFromUrl, pdfUploadDate, sanitizeText, sha256,
 } from "@/lib/core/extract";
 import { detectSupersession, findAmendmentKeyword, type DocFacts } from "@/lib/core/supersession";
 import { annotateDocument, type DocAnnotation } from "./ai.server";
@@ -97,7 +97,7 @@ export async function ingestPage(url: string, source: SourceRow | null): Promise
     if (pdfText) content += `\n\n--- Nội dung tệp đính kèm (${pdfUrl}) ---\n${pdfText}`;
   }
 
-  const postedAt = extractPostedAt(html, text);
+  const postedAt = extractPostedAt(html, text) ?? (isPdf ? pdfUploadDate(url) : null);
   let ann = FALLBACK;
   try {
     ann = await annotateDocument(title, content, postedAt);
